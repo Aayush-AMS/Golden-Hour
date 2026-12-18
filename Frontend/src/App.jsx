@@ -1,122 +1,93 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from "react";
+import { AlertCircle, RefreshCw } from "lucide-react";
+import { GoldenHourProvider } from "./context/GoldenHourContext";
+import { useGoldenHour } from "./hooks/useGoldenHour";
+import Header from "./components/Header";
+import ToastStack from "./components/ToastStack";
+import DispatcherDashboard from "./pages/DispatcherDashboard";
+import AmbulanceDashboard from "./pages/AmbulanceDashboard";
+import HospitalDashboard from "./pages/HospitalDashboard";
+import "./App.css";
 
-function App() {
-  const [count, setCount] = useState(0)
+function GoldenHourShell() {
+  const [activeTab, setActiveTab] = useState("dispatcher");
+  const {
+    health,
+    socketStatus,
+    isOnline,
+    staleHospitalCount,
+    loading,
+    error,
+    toasts,
+    dismissToast,
+    refreshAll,
+  } = useGoldenHour();
+
+  const showReconnectBanner =
+    !loading && (!isOnline || socketStatus === "disconnected" || socketStatus === "reconnecting");
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="gh-app">
+      <Header
+        activeTab={activeTab}
+        onChangeTab={setActiveTab}
+        socketStatus={socketStatus}
+        health={health}
+        staleHospitalCount={staleHospitalCount}
+        onRefresh={refreshAll}
+      />
 
-      <div className="ticks"></div>
+      <main className="gh-main">
+        {showReconnectBanner && (
+          <div className="gh-alert gh-alert-warn" style={{ marginBottom: "14px" }}>
+            <AlertCircle size={16} />
+            <span>
+              {!isOnline
+                ? "You are offline. Reconnecting automatically when network returns — Ambulance Crew shows cached last-known destination."
+                : "Real-time Socket.IO connection interrupted. Reconnecting automatically and re-syncing on recovery..."}
+            </span>
+          </div>
+        )}
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+        {error && (
+          <div className="gh-banner-error">
+            <div>
+              <AlertCircle size={16} />
+              <span>
+                Backend connection issue: {error} (Ensure server is running on port 5000.)
+              </span>
+            </div>
+            <button type="button" className="gh-btn gh-btn-secondary" onClick={refreshAll}>
+              <RefreshCw size={14} /> Retry
+            </button>
+          </div>
+        )}
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+        {loading ? (
+          <div className="gh-card gh-empty-hero">
+            <h2>Connecting to Golden Hour Backend...</h2>
+            <p className="gh-muted">Loading Mumbai hospitals, clinical profiles, and live Socket.IO feed.</p>
+          </div>
+        ) : (
+          <>
+            {activeTab === "dispatcher" && (
+              <DispatcherDashboard onNavigate={setActiveTab} />
+            )}
+            {activeTab === "ambulance" && <AmbulanceDashboard />}
+            {activeTab === "hospital" && <HospitalDashboard />}
+          </>
+        )}
+      </main>
+
+      <ToastStack toasts={toasts} onDismiss={dismissToast} />
+    </div>
+  );
 }
 
-export default App
+export default function App() {
+  return (
+    <GoldenHourProvider>
+      <GoldenHourShell />
+    </GoldenHourProvider>
+  );
+}
