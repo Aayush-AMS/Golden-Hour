@@ -197,5 +197,4 @@ Golden Hour strictly separates real reference data from simulated prototype valu
 ---
 
 ## Notes
-- `backend/package.json` still contains an unused `razorpay` dependency and `"main": "index.js"` from initial scaffolding (kept untouched for now; `start`/`dev` scripts correctly run `src/server.js`).
 - Never commit `.env` files — always use `.env.example` as the template.
