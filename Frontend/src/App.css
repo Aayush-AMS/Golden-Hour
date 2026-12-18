@@ -1208,3 +1208,166 @@
     padding: 12px;
   }
 }
+
+/* Demo Control Panel */
+.gh-demo-panel {
+  border-color: #93c5fd;
+  background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gh-demo-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.gh-demo-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gh-demo-title-row h2 {
+  margin: 0;
+  font-size: 1.02rem;
+}
+
+.gh-demo-head p {
+  margin: 4px 0 0;
+}
+
+.gh-demo-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gh-demo-telemetry {
+  background: #0b1526;
+  color: #e2e8f0;
+  border-radius: 9px;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 0.76rem;
+  flex-wrap: wrap;
+}
+
+.gh-demo-progress {
+  flex: 1;
+  min-width: 120px;
+  height: 7px;
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.gh-demo-progress div {
+  height: 100%;
+  background: #38bdf8;
+  transition: width 0.35s ease;
+}
+
+.gh-demo-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gh-demo-step {
+  border: 1px solid var(--gh-border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: #f8fafc;
+  font-size: 0.74rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gh-demo-step.st-active {
+  border-color: var(--gh-primary);
+  background: #eff6ff;
+}
+
+.gh-demo-step.st-done {
+  border-color: #6ee7b7;
+  background: #ecfdf5;
+}
+
+.gh-demo-step.st-error {
+  border-color: #fca5a5;
+  background: #fef2f2;
+}
+
+.gh-demo-step-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gh-demo-step-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.08);
+  display: grid;
+  place-items: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.gh-demo-step.st-done .gh-demo-step-icon {
+  color: #059669;
+  background: transparent;
+}
+
+.gh-demo-step.st-active .gh-demo-step-icon {
+  color: #2563eb;
+  background: transparent;
+}
+
+.gh-demo-step.st-error .gh-demo-step-icon {
+  color: #dc2626;
+  background: transparent;
+}
+
+.gh-demo-step p {
+  margin: 0;
+  color: #475569;
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
+
+.gh-spin {
+  animation: gh-rotate 0.9s linear infinite;
+}
+
+@keyframes gh-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 1120px) {
+  .gh-demo-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .gh-demo-steps {
+    grid-template-columns: 1fr;
+  }
+}

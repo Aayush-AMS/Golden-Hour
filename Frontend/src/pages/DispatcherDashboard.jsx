@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertCircle,
   ChevronDown,
@@ -10,8 +10,10 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { api } from "../services/api";
+import { getSocket } from "../services/socket";
 import { useGoldenHour } from "../hooks/useGoldenHour";
 import MumbaiMap from "../components/MumbaiMap";
+import DemoControlPanel from "../components/DemoControlPanel";
 import {
   ConfidenceBadge,
   FreshnessBadge,
@@ -64,6 +66,106 @@ export default function DispatcherDashboard({ onNavigate }) {
   const [showExcluded, setShowExcluded] = useState(false);
   const [busyAction, setBusyAction] = useState("");
   const [formError, setFormError] = useState("");
+  const [demoState, setDemoState] = useState(null);
+  const [demoLiveLoc, setDemoLiveLoc] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .getDemoStatus()
+      .then((res) => {
+        if (!active) return;
+        const st = res.data;
+        setDemoState(st);
+        if (st?.recommendations) {
+          setMatchResult(st.recommendations);
+        }
+      })
+      .catch(() => {});
+
+    const socket = getSocket();
+
+    const onDemoUpdate = (st) => {
+      setDemoState(st);
+      if (st?.status === "idle") {
+        setDemoLiveLoc(null);
+        return;
+      }
+      if (st?.scenario?.origin) {
+        setForm((prev) => ({
+          ...prev,
+          emergencyType: st.scenario.emergencyType || "cardiac",
+          ambulanceId: st.scenario.ambulanceId || "AMB-DEMO-001",
+          lat: st.currentLocation?.lat ?? st.scenario.origin.lat,
+          lng: st.currentLocation?.lng ?? st.scenario.origin.lng,
+        }));
+      }
+      if (st?.recommendations) {
+        setMatchResult(st.recommendations);
+        setActiveMatchCode(
+          st.reroutedHospitalCode ||
+            st.primaryHospitalCode ||
+            st.recommendations.matches?.[0]?.hospital?.code ||
+            null
+        );
+      }
+      if (st?.incidentId) {
+        setSelectedIncidentId(st.incidentId);
+      }
+    };
+
+    const onAmbulanceLocation = (loc) => {
+      if (loc?.ambulanceId === "AMB-DEMO-001") {
+        setDemoLiveLoc(loc);
+      }
+    };
+
+    socket.on("demo:update", onDemoUpdate);
+    socket.on("ambulance:location", onAmbulanceLocation);
+
+    return () => {
+      active = false;
+      socket.off("demo:update", onDemoUpdate);
+      socket.off("ambulance:location", onAmbulanceLocation);
+    };
+  }, [setSelectedIncidentId]);
+
+  const handleStartDemo = async () => {
+    setFormError("");
+    setBusyAction("demo:start");
+    setDemoLiveLoc(null);
+    try {
+      const res = await api.startDemo();
+      setDemoState(res.data);
+      pushToast(
+        "SIMULATED Demo Started",
+        "Running 8-step Ghatkopar cardiac scenario live.",
+        "info"
+      );
+    } catch (err) {
+      setFormError(err.message);
+    } finally {
+      setBusyAction("");
+    }
+  };
+
+  const handleResetDemo = async () => {
+    setFormError("");
+    setBusyAction("demo:reset");
+    try {
+      const res = await api.resetDemo();
+      setDemoState(res.data);
+      setDemoLiveLoc(null);
+      setMatchResult(null);
+      setActiveMatchCode(null);
+      await refreshEmergencies();
+      pushToast("Demo Reset", res.message || "Simulated demo cleared.", "success");
+    } catch (err) {
+      setFormError(err.message);
+    } finally {
+      setBusyAction("");
+    }
+  };
 
   const activeIncident = emergencies.find(
     (e) => e.incidentId === selectedIncidentId
@@ -224,8 +326,32 @@ export default function DispatcherDashboard({ onNavigate }) {
         ["respiratory", { label: "Acute Respiratory Failure" }],
       ];
 
+  const mapAmbulanceCoords =
+    demoState?.status === "running" && demoLiveLoc
+      ? { lat: demoLiveLoc.lat, lng: demoLiveLoc.lng }
+      : { lat: Number(form.lat), lng: Number(form.lng) };
+
+  const mapRoute =
+    (demoState?.status === "running" || demoState?.status === "completed") &&
+    demoState?.activeRoute
+      ? demoState.activeRoute
+      : selectedMatch?.route || null;
+
+  const mapAssignedCode =
+    demoState?.status === "running" || demoState?.status === "completed"
+      ? demoState.reroutedHospitalCode || demoState.primaryHospitalCode
+      : activeIncident?.assignedHospital?.code || null;
+
   return (
     <div className="gh-page">
+      <DemoControlPanel
+        demoState={demoState}
+        liveLocation={demoLiveLoc}
+        busy={busyAction === "demo:start" || busyAction === "demo:reset"}
+        onStart={handleStartDemo}
+        onReset={handleResetDemo}
+      />
+
       <div className="gh-grid-main">
         {/* Left: Emergency Form */}
         <section className="gh-card">
@@ -457,11 +583,11 @@ export default function DispatcherDashboard({ onNavigate }) {
             </div>
             <MumbaiMap
               hospitals={hospitals}
-              ambulanceCoords={{ lat: Number(form.lat), lng: Number(form.lng) }}
+              ambulanceCoords={mapAmbulanceCoords}
               recommended={matchResult?.matches || []}
-              assignedHospitalCode={activeIncident?.assignedHospital?.code || null}
-              route={selectedMatch?.route || null}
-              selectableOrigin
+              assignedHospitalCode={mapAssignedCode}
+              route={mapRoute}
+              selectableOrigin={demoState?.status !== "running"}
               onSelectOrigin={(coords) =>
                 setForm((prev) => ({ ...prev, lat: coords.lat, lng: coords.lng }))
               }

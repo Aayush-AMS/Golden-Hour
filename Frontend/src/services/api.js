@@ -96,4 +96,10 @@ export const api = {
       `/api/emergencies/hospital/${encodeURIComponent(hospitalCode)}/prealerts${qs}`
     );
   },
+
+  // Controlled Demo Simulation
+  getDemoStatus: () => request("/api/demo/status"),
+  startDemo: (payload = {}) =>
+    request("/api/demo/start", { method: "POST", body: payload }),
+  resetDemo: () => request("/api/demo/reset", { method: "POST" }),
 };

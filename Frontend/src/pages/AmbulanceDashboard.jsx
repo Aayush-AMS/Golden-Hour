@@ -9,6 +9,7 @@ import {
   WifiOff,
 } from "lucide-react";
 import { api } from "../services/api";
+import { getSocket } from "../services/socket";
 import { useGoldenHour } from "../hooks/useGoldenHour";
 import {
   loadLastDestination,
@@ -42,11 +43,25 @@ export default function AmbulanceDashboard() {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [rerouteReason, setRerouteReason] = useState("");
+  const [liveLoc, setLiveLoc] = useState(null);
 
   const liveIncident =
     emergencies.find((e) => e.incidentId === selectedIncidentId) ||
     emergencies[0] ||
     null;
+
+  useEffect(() => {
+    const targetId = liveIncident?.incidentId;
+    if (!targetId) return;
+    const socket = getSocket();
+    const onLoc = (payload) => {
+      if (payload?.incidentId === targetId) {
+        setLiveLoc(payload);
+      }
+    };
+    socket.on("ambulance:location", onLoc);
+    return () => socket.off("ambulance:location", onLoc);
+  }, [liveIncident?.incidentId]);
 
   const isOfflineMode = !liveIncident && Boolean(cachedFallback);
   const incident = liveIncident || cachedFallback;
@@ -196,11 +211,19 @@ export default function AmbulanceDashboard() {
     );
   }
 
+  const activeLiveLoc =
+    liveLoc?.incidentId === incident?.incidentId ? liveLoc : null;
   const effectiveRoute = route || incident.route || null;
   const etaDisplay =
-    effectiveRoute?.estimatedDurationMinutes ?? activePreAlert?.etaMinutes ?? "—";
+    activeLiveLoc?.remainingEtaMinutes ??
+    effectiveRoute?.estimatedDurationMinutes ??
+    activePreAlert?.etaMinutes ??
+    "—";
   const distDisplay =
-    effectiveRoute?.distanceKm ?? activePreAlert?.distanceKm ?? "—";
+    activeLiveLoc?.remainingDistanceKm ??
+    effectiveRoute?.distanceKm ??
+    activePreAlert?.distanceKm ??
+    "—";
   const cachedTimeLabel = cachedFallback?.cachedAt
     ? new Date(cachedFallback.cachedAt).toLocaleTimeString()
     : null;
@@ -328,7 +351,11 @@ export default function AmbulanceDashboard() {
           </div>
           <MumbaiMap
             hospitals={assignedHospital ? [assignedHospital] : hospitals}
-            ambulanceCoords={incident.currentLocation}
+            ambulanceCoords={
+              activeLiveLoc
+                ? { lat: activeLiveLoc.lat, lng: activeLiveLoc.lng }
+                : incident.currentLocation
+            }
             assignedHospitalCode={incident.assignedHospital?.code || null}
             route={effectiveRoute}
             height="460px"

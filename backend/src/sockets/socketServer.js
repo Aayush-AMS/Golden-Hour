@@ -101,6 +101,28 @@ const emitEmergencyStatus = (incidentId, summaryPayload) => {
   return true;
 };
 
+const emitAmbulanceLocation = (incidentId, locationPayload) => {
+  if (!io) {
+    return false;
+  }
+  if (typeof incidentId === "string" && incidentId.trim()) {
+    io.to(`emergency:${incidentId.trim().toUpperCase()}`).emit(
+      "ambulance:location",
+      locationPayload
+    );
+  }
+  io.emit("ambulance:location", locationPayload);
+  return true;
+};
+
+const emitDemoUpdate = (demoPayload) => {
+  if (!io) {
+    return false;
+  }
+  io.emit("demo:update", demoPayload);
+  return true;
+};
+
 const closeSocket = async () => {
   if (!io) {
     return;
@@ -116,5 +138,7 @@ module.exports = {
   emitCapacityUpdate,
   emitPreAlertEvent,
   emitEmergencyStatus,
+  emitAmbulanceLocation,
+  emitDemoUpdate,
   closeSocket,
 };

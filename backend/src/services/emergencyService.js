@@ -767,6 +767,7 @@ const rejectPreAlert = async (incidentId, body = {}) => {
 
 const updateIncidentStatus = async (incidentId, body = {}) => {
   const incident = await findEmergencyByIncidentId(incidentId);
+  assertNotTerminal(incident);
   const { status, notes, actor = "dispatcher" } = body;
 
   if (!VALID_STATUS_TRANSITIONS.includes(status)) {

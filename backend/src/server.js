@@ -12,6 +12,7 @@ const hospitalRoutes = require("./routes/hospitalRoutes");
 const routingRoutes = require("./routes/routingRoutes");
 const matchingRoutes = require("./routes/matchingRoutes");
 const emergencyRoutes = require("./routes/emergencyRoutes");
+const demoRoutes = require("./routes/demoRoutes");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 const { initSocket, closeSocket } = require("./sockets/socketServer");
 const {
@@ -60,6 +61,7 @@ app.use("/api/hospitals", hospitalRoutes);
 app.use("/api/routing", routingRoutes);
 app.use("/api/matching", matchingRoutes);
 app.use("/api/emergencies", emergencyRoutes);
+app.use("/api/demo", demoRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
