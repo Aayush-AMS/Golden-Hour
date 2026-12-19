@@ -16,14 +16,9 @@ const TABS = [
 export default function Header({
   activeTab,
   onChangeTab,
-  socketStatus,
-  health,
   staleHospitalCount = 0,
   onRefresh,
 }) {
-  const liveOk = socketStatus === "connected";
-  const dbOk = health?.database?.state === "connected";
-
   return (
     <header className="gh-header">
       <div className="gh-header-inner">
@@ -52,12 +47,6 @@ export default function Header({
         </nav>
 
         <div className="gh-header-status">
-          <span className={`gh-pill ${liveOk ? "ok" : "warn"}`}>
-            <i /> Socket: {liveOk ? "Live" : socketStatus}
-          </span>
-          <span className={`gh-pill ${dbOk ? "ok" : "warn"}`}>
-            <i /> DB: {dbOk ? "Connected" : health?.status || "Offline"}
-          </span>
           {staleHospitalCount > 0 && (
             <span className="gh-pill warn" title={`${staleHospitalCount} hospital(s) have stale readiness data`}>
               <i /> {staleHospitalCount} Stale

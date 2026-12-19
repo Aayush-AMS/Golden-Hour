@@ -12,7 +12,6 @@ import "./App.css";
 function GoldenHourShell() {
   const [activeTab, setActiveTab] = useState("dispatcher");
   const {
-    health,
     socketStatus,
     isOnline,
     staleHospitalCount,
@@ -31,8 +30,6 @@ function GoldenHourShell() {
       <Header
         activeTab={activeTab}
         onChangeTab={setActiveTab}
-        socketStatus={socketStatus}
-        health={health}
         staleHospitalCount={staleHospitalCount}
         onRefresh={refreshAll}
       />
